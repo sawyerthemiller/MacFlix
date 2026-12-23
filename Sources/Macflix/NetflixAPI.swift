@@ -186,7 +186,7 @@ final class NetflixAPI {
         let boxshots: [String: Any] = ["capabilitiesByEntityTreatment": ["pinotStandardBoxshot": ["base": ["canHandleEntityKinds": ["MOVIE", "SHOW"]]]],
                                        "maxTotalEntities": 300]
         var vars: [String: Any] = [
-            "pageSize": 48, "searchTerm": term, "eddEnabled": false,
+            "pageSize": 48, "searchTerm": term, "eddEnabled": false, "includeEntryPointSectionBackground": false,
             "options": [
                 "pageCapabilities": [
                     "base": ["canHandlePlayingCloudGames": false, "maxTotalSections": 24,
@@ -199,10 +199,11 @@ final class NetflixAPI {
         for name in ["StandardBoxart", "StandardBoxartHighRes", "CloudGameBoxart", "CloudGameBoxartHighRes", "MobileGameBoxart",
                      "PodcastEpisodicStill", "PodcastEpisodicStillHighRes", "PodcastEpisodicLogo", "RankedBoxart",
                      "ContinueWatchingBoxart", "ContinueWatchingBoxartHighRes", "CharacterCircle", "Channel", "ChannelLogo",
-                     "EntryPointBackground", "EntryPointLogo"] {
+                     "EntryPointBackground", "EntryPointLogo", "EntryPointSectionBackground",
+                     "MobileGameBoxartHighRes", "SportClipStill", "SportClipStillHighRes"] {
             vars["imageParamsFor" + name] = image
         }
-        guard let data = await graphQL("SearchPageQueryResults", vars) else { throw APIError.bad("search refused") }
+        guard let data = await graphQL("SearchPageQueryResults", vars, fillers: ["ArtworkParams": image, "Boolean": false]) else { throw APIError.bad("search refused") }
         var ids: [String] = []
         func collect(_ any: Any) {
             if let d = any as? [String: Any] {
@@ -316,8 +317,10 @@ final class NetflixAPI {
         return queryIDs[operation] ?? Self.knownQueryIDs[operation]
     }
 
-    /// Netflix reports GraphQL failures as HTTP 200 with an `errors` array.
-    private func graphQL(_ operation: String, _ variables: [String: Any]) async -> [String: Any]? {
+    /// Netflix reports GraphQL failures as HTTP 200 with an `errors` array. It adds required
+    /// variables to its queries now and then, and names one missing variable per refusal:
+    /// `fillers` says what to send for those, by type, and the request is then tried again.
+    private func graphQL(_ operation: String, _ variables: [String: Any], fillers: [String: Any] = [:]) async -> [String: Any]? {
         guard let id = await queryID(operation) else { return nil }
         let body = Self.json(["operationName": operation, "variables": variables,
                               "extensions": ["persistedQuery": ["id": id, "version": 102] as [String: Any]]] as [String: Any])
@@ -325,6 +328,11 @@ final class NetflixAPI {
                                                   contentType: "application/json", useBase: false) else { return nil }
         if res.status == 200, let o = res.json, (o["errors"] as? [Any] ?? []).isEmpty, let data = o["data"] as? [String: Any] {
             return data
+        }
+        if let missing = res.body.firstMatch(of: #/Variable '(\w+)' has coerced Null value for NonNull type '(\w+)!'/#),
+           let filler = fillers[String(missing.2)], variables[String(missing.1)] == nil {
+            log("GraphQL \(operation) now needs \(missing.1), adding it", .warn)
+            return await graphQL(operation, variables.merging([String(missing.1): filler]) { old, _ in old }, fillers: fillers)
         }
         log("GraphQL \(operation) refused: HTTP \(res.status) \(res.body.prefix(160))", .warn)
         return nil
