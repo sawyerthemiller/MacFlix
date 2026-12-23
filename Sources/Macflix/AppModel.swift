@@ -125,6 +125,8 @@ final class AppModel: ObservableObject {
     @Published var art: [String: Art] = [:]
     /// For shows in the hero banners: the episode each would resume at, by show id.
     @Published var heroResume: [String: Video] = [:]
+    /// "Last day to watch" lines, by title id, for titles about to leave Netflix.
+    @Published var lastDay: [String: String] = [:]
     @Published var listOverride: [String: Bool] = [:]
     @Published var thumbOverride: [String: Int] = [:]
     @Published var toast: String?
@@ -320,7 +322,7 @@ final class AppModel: ObservableObject {
 
     private func enterBrowsing() {
         rows = [:]; hero = [:]; myList = nil; subgenres = [:]; genre = [:]; failedTabs = []
-        art = [:]; artTasks = [:]; heroResume = [:]; listOverride = [:]; thumbOverride = [:]; rowLoading = []; loadingTabs = []
+        art = [:]; artTasks = [:]; heroResume = [:]; lastDay = [:]; listOverride = [:]; thumbOverride = [:]; rowLoading = []; loadingTabs = []
         detail = nil; query = ""; searchResults = nil; streamLimit = nil
         api.reset()
         phase = .browsing
@@ -517,6 +519,7 @@ final class AppModel: ObservableObject {
             }
             if let w = await wide { d.art.backdrop = w }
             if d.art != Art() { art[id] = d.art }
+            if let day = d.lastDay { lastDay[id] = day }
             if let listed = d.inMyList, listOverride[id] == nil { listOverride[id] = listed }
             if let thumb = d.thumb, thumbOverride[id] == nil { thumbOverride[id] = thumb }
             return d.similars

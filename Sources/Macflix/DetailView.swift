@@ -95,6 +95,9 @@ struct DetailView: View {
                 if !video.playable {
                     Text("Not available to play yet").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.accent)
                 }
+                if let day = model.lastDay[video.id] {
+                    Text(day).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.accent)
+                }
                 Text(video.synopsis).font(.system(size: 15)).lineSpacing(4).foregroundStyle(Color.white.opacity(0.92))
                     .fixedSize(horizontal: false, vertical: true)
             }

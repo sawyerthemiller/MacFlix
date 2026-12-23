@@ -343,6 +343,8 @@ final class NetflixAPI {
         var similars: [String] = []
         var inMyList: Bool?
         var thumb: Int?
+        /// "Last day to watch - 31 December", for a title about to leave Netflix.
+        var lastDay: String?
     }
 
     static let thumbNames = ["THUMBS_UNRATED", "THUMBS_DOWN", "THUMBS_UP", "THUMBS_WAY_UP"]
@@ -360,8 +362,18 @@ final class NetflixAPI {
         if let entity = (data["unifiedEntities"] as? [[String: Any]])?.first {
             extras.inMyList = entity["isInPlaylist"] as? Bool
             extras.thumb = (entity["thumbRating"] as? String).flatMap { Self.thumbNames.firstIndex(of: $0) }
+            extras.lastDay = (entity["taglineMessages"] as? [[String: Any]])?
+                .first { $0["typedClassification"] as? String == "EXPIRY_MESSAGE" }
+                .flatMap { $0["tagline"] as? String }.map(Self.lastDay)
         }
         return extras
+    }
+
+    /// Netflix's "Last day to watch on Netflix: December 31" as "Last day to watch - 31 December".
+    /// Any other wording (another language, say) is kept as it came.
+    private static func lastDay(_ message: String) -> String {
+        guard let m = message.wholeMatch(of: #/(.+) on Netflix: (\p{L}+) (\d{1,2})/#) else { return message }
+        return "\(m.1) - \(m.3) \(m.2)"
     }
 
     func setMyList(_ video: Video, add: Bool) async -> Bool {

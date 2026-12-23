@@ -21,7 +21,8 @@ act on it. Use only your own account, at your own risk.
 - **Browsing -** Watch Instantly, TV Shows, Movies and My List, with genres for
   shows and movies.
 - **Search -** titles, people and genres.
-- **Info cards -** seasons, episodes, cast, genres and similar titles.
+- **Info cards -** seasons, episodes, cast, genres and similar titles, plus the last
+  day to watch anything that's about to leave Netflix.
 - **My List and ratings -** add, remove, dislike, like and love, all saved to your
   Netflix profile.
 - **Picking up where you left off -** Resume starts at the episode and minute
