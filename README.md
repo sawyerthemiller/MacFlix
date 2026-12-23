@@ -9,7 +9,7 @@ SwiftUI. The video plays in Apple's own WebKit, copy protection and all, with
 native controls on top.
 
 <p align="center">
-  <img src="docs/macflix.jpg" width="820" alt="The Movies tab in MacFlix, with The Grinch in the large banner and rows of movies under it">
+  <img src="docs/macflix.png" width="820" alt="The Movies tab in MacFlix, with The Grinch in the large banner and rows of movies under it">
 </p>
 
 **Before you use it -** this is unofficial, and not made or approved by Netflix.
