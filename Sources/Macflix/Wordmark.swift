@@ -8,16 +8,19 @@ struct Wordmark: View {
     /// Height of the whole mark.
     var size: CGFloat = 30
 
+    private var outline: CGFloat { max(0.6, size * 0.022) }
+    private var depth: CGFloat { size * 0.085 }
+    /// Width of the whole mark, outline and shadow included.
+    var width: CGFloat { size * WordmarkShape.aspect + depth + outline * 2 }
+
     var body: some View {
-        let outline = max(0.6, size * 0.022)
-        let depth = size * 0.085
         let layers = max(2, Int(depth / 0.5))
         ZStack {
             ForEach(1...layers, id: \.self) { i in
                 let d = depth * CGFloat(i) / CGFloat(layers)
-                solid(outline).offset(x: -d, y: d)
+                solid.offset(x: -d, y: d)
             }
-            solid(outline)
+            solid
             WordmarkShape().fill(.white)
         }
         .frame(width: size * WordmarkShape.aspect, height: size)
@@ -27,7 +30,7 @@ struct Wordmark: View {
     }
 
     /// The letters in black, fattened by the outline.
-    private func solid(_ outline: CGFloat) -> some View {
+    private var solid: some View {
         WordmarkShape().fill(.black)
             .overlay(WordmarkShape().stroke(.black, style: StrokeStyle(lineWidth: outline * 2, lineJoin: .miter)))
     }

@@ -8,9 +8,22 @@ enum Theme {
     static let accent = Color(red: 0.90, green: 0.07, blue: 0.13)
     static let dim = Color.white.opacity(0.62)
     static let gutter: CGFloat = 52
+    /// Height of the bar across the top of every screen; the window buttons are centred in it.
+    static let header: CGFloat = 80
     /// The darkening laid over the app behind a floating card.
     static let scrim = Color.black.opacity(0.62)
     static let panelRadius: CGFloat = 16
+
+    /// Roboto, the typeface of all the app's text, from the three files in `Resources/Fonts`
+    /// (`ATSApplicationFontsPath` in Info.plist loads them). In-between weights take the nearest
+    /// one. Only SF Symbols keep the system font.
+    static func font(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        switch weight {
+        case .bold, .heavy, .black: .custom("Roboto-Bold", fixedSize: size)
+        case .medium, .semibold: .custom("Roboto-Medium", fixedSize: size)
+        default: .custom("Roboto-Regular", fixedSize: size)
+        }
+    }
 
     // Motion: one of each kind, so the same sort of change always moves the same way.
     /// Highlights that follow the pointer.
@@ -23,6 +36,11 @@ enum Theme {
     static let pop = Animation.spring(response: 0.28, dampingFraction: 0.8)
     /// Content fading in or out in place: pictures, the Skip button.
     static let fade = Animation.easeInOut(duration: 0.2)
+    /// The header's pills: one sliding, stretching or making room, and the highlight inside one.
+    static let glide = Animation.timingCurve(0.4, 0, 0.2, 1, duration: 0.3)
+    /// The highlight tipping into a glide, then coming level: together as long as the glide.
+    static let lean = Animation.timingCurve(0.4, 0, 0.2, 1, duration: 0.1)
+    static let settle = Animation.timingCurve(0.4, 0, 0.2, 1, duration: 0.2)
 }
 
 extension AnyTransition {
@@ -89,7 +107,7 @@ struct SectionHeading: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Text(title.uppercased()).font(.system(size: 10.5, weight: .bold)).kerning(0.8).foregroundStyle(Theme.dim)
+                Text(title.uppercased()).font(Theme.font(10.5, .bold)).kerning(0.8).foregroundStyle(Theme.dim)
                 if let collapsed { Caret(collapsed: collapsed) }
             }
             Rectangle().fill(Color.white.opacity(0.16)).frame(height: 1)
@@ -104,7 +122,7 @@ struct EntryField: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            TextField("Row title", text: $text).textFieldStyle(.plain).font(.system(size: 13))
+            TextField("Row title", text: $text).textFieldStyle(.plain).font(Theme.font(13))
             Button(action: remove) {
                 Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.dim)
                     .frame(width: 20, height: 20).contentShape(Rectangle())
@@ -133,11 +151,17 @@ struct SoftScrollbar: NSViewRepresentable {
         }
     }
 
+    /// Room above and below the scrollbar, for macOS 13 and older; see `scrollbarInset`.
+    var inset: CGFloat = 0
+
     final class Marker: NSView {
+        var inset: CGFloat = 0
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             DispatchQueue.main.async { [weak self] in
-                guard let scroll = self?.enclosingScrollView, !(scroll.verticalScroller is Scroller) else { return }
+                guard let self, let scroll = self.enclosingScrollView, !(scroll.verticalScroller is Scroller) else { return }
+                if #unavailable(macOS 14.0) { scroll.scrollerInsets = NSEdgeInsets(top: self.inset, left: 0, bottom: self.inset, right: 0) }
                 let scroller = Scroller()
                 scroller.scrollerStyle = .overlay
                 scroll.verticalScroller = scroller
@@ -145,7 +169,11 @@ struct SoftScrollbar: NSViewRepresentable {
         }
     }
 
-    func makeNSView(context: Context) -> Marker { Marker() }
+    func makeNSView(context: Context) -> Marker {
+        let marker = Marker()
+        marker.inset = inset
+        return marker
+    }
     func updateNSView(_ view: Marker, context: Context) {}
 }
 
@@ -192,7 +220,7 @@ struct NoSideways: NSViewRepresentable {
 }
 
 extension View {
-    func softScrollbar() -> some View { background(SoftScrollbar().frame(width: 0, height: 0)) }
+    func softScrollbar(inset: CGFloat = 0) -> some View { background(SoftScrollbar(inset: inset).frame(width: 0, height: 0)) }
     func noSideways() -> some View { background(NoSideways().frame(width: 0, height: 0)) }
 }
 
@@ -277,7 +305,7 @@ struct PillButtonStyle: ButtonStyle {
     var prominent = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 15, weight: .semibold))
+            .font(Theme.font(15, .semibold))
             .padding(.horizontal, 22)
             .padding(.vertical, 10)
             .foregroundStyle(prominent ? Color.black : Color.white)
@@ -317,7 +345,7 @@ struct PillPicker<Item: Identifiable & Equatable>: View {
         HStack(spacing: 8) {
             ForEach(items) { item in
                 Button { select(item) } label: {
-                    Text(title(item)).font(.system(size: 13, weight: .semibold))
+                    Text(title(item)).font(Theme.font(13, .semibold))
                         .lineLimit(1).fixedSize()
                         .padding(.horizontal, 14).padding(.vertical, 7)
                         .foregroundStyle(item == selected ? Color.black : Color.white)
@@ -352,7 +380,7 @@ struct PillPicker<Item: Identifiable & Equatable>: View {
             // the highlight; only its own glide above animates it.
             .transaction { $0.animation = nil }
         }
-        .onChange(of: selected?.id) { _, new in
+        .onChanged(of: selected?.id) { _, new in
             left = reached
             reached = new
             start = travel
@@ -423,7 +451,7 @@ struct RadioTick: View {
                         .scaleEffect(isOn ? 1 : 0.3).opacity(isOn ? 1 : 0)
                 }
                 .frame(width: 20, height: 20)
-                Text(title).font(.system(size: 14)).foregroundStyle(isOn ? Color.white : Theme.dim)
+                Text(title).font(Theme.font(14)).foregroundStyle(isOn ? Color.white : Theme.dim)
             }
             .contentShape(Rectangle())
         }
@@ -460,17 +488,17 @@ struct MetaLine: View {
     var body: some View {
         HStack(spacing: 10) {
             if let m = video.matchScore {
-                Text("\(m)% Match").foregroundStyle(Color(red: 0.27, green: 0.83, blue: 0.42)).fontWeight(.semibold)
+                Text("\(m)% Match").foregroundStyle(Color(red: 0.27, green: 0.83, blue: 0.42)).font(Theme.font(13, .semibold))
             }
             if let y = video.year { Text(String(y)) }
             if let m = video.maturity {
-                Text(m).font(.system(size: 11, weight: .semibold))
+                Text(m).font(Theme.font(11, .semibold))
                     .padding(.horizontal, 6).padding(.vertical, 2)
                     .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.white.opacity(0.5)))
             }
             if let s = video.seasonsLabel, video.isShow { Text(s) } else if let r = video.runtimeLabel { Text(r) }
         }
-        .font(.system(size: 13))
+        .font(Theme.font(13))
         .foregroundStyle(Color.white.opacity(0.85))
     }
 }
@@ -531,12 +559,12 @@ struct CardView: View {
                 RemoteImage(url: u).background(Theme.card)
             } else {
                 LinearGradient(colors: [Theme.card, Color(red: 0.2, green: 0.08, blue: 0.11)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    .overlay(Text(video.title).font(.system(size: 14, weight: .semibold)).multilineTextAlignment(.center).padding(12))
+                    .overlay(Text(video.title).font(Theme.font(14, .semibold)).multilineTextAlignment(.center).padding(12))
             }
             if hover {
                 LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .center, endPoint: .bottom)
                 // Leaves room for the play button laid over the card below.
-                Text(video.title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                Text(video.title).font(Theme.font(12, .semibold)).lineLimit(1)
                     .frame(height: 30).padding(.leading, 48).padding([.trailing, .bottom], 10)
             }
             if let p = video.progress, showProgress {
@@ -545,9 +573,10 @@ struct CardView: View {
             }
             if let rank {
                 // Flush in the corner, sized to cover the "TOP 10" tag baked into the art.
-                Text("\(rank)").font(.system(size: 15, weight: .heavy, design: .rounded))
+                Text("\(rank)").font(Theme.font(15, .heavy))
                     .frame(width: 34, height: 38)
-                    .background(Theme.accent, in: UnevenRoundedRectangle(bottomTrailingRadius: 8, style: .continuous))
+                    // Only the inner corner is round; the others lie outside the card, which cuts them off.
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.accent).padding([.top, .leading], -8))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         }
@@ -602,7 +631,7 @@ struct RowView: View {
                 withAnimation(Theme.shift) { model.toggleCollapsed(row.title) }
             } label: {
                 HStack(spacing: 8) {
-                    Text(row.title).font(.system(size: 18, weight: .bold))
+                    Text(row.title).font(Theme.font(18, .bold))
                     Caret(collapsed: collapsed)
                 }
                 .contentShape(Rectangle())
@@ -619,6 +648,7 @@ struct RowView: View {
                 .offset(x: 26)
             }
             .padding(.horizontal, Theme.gutter)
+            .zIndex(1)   // the card strip reaches up behind the title, which must stay clickable
             if !collapsed {
                 // Always exactly this tall, built or not, so the page's height is known up front.
                 // A lazy stack had to guess the height of rows it hadn't built, and fixing the
@@ -627,7 +657,7 @@ struct RowView: View {
                     if near { cards } else { Color.clear }
                 }
                 .frame(height: Self.cardsHeight)
-                .onGeometryChange(for: Bool.self) { [reach] geo in
+                .onGeometryChanged(for: Bool.self) { [reach] geo in
                     let f = geo.frame(in: .named("browse"))
                     return f.maxY > -600 && f.minY < reach
                 } action: { near = $0 }
@@ -639,6 +669,9 @@ struct RowView: View {
 
     /// The card strip plus its padding above and below.
     static let cardsHeight: CGFloat = 252 * 9 / 16 + 28
+    /// How far the strip reaches past its own space, over the titles above and below, so a
+    /// hovered card's shadow fades out instead of being cut off in a straight line.
+    private static let shadowAbove: CGFloat = 20, shadowBelow: CGFloat = 34
     /// How far below the top of the window a row still counts as near: the tallest screen, plus
     /// some room so cards are built just before they scroll in.
     private let reach = (NSScreen.screens.map(\.frame.height).max() ?? 1600) + 600
@@ -658,25 +691,35 @@ struct RowView: View {
                 }
             }
             .padding(.horizontal, Theme.gutter)
-            .padding(.vertical, 14)
+            .padding(.top, 14 + Self.shadowAbove)
+            .padding(.bottom, 14 + Self.shadowBelow)
         }
-        .mask(RowEdges(inset: 14, radius: 8))
+        .mask(RowEdges(top: 14 + Self.shadowAbove, bottom: 14 + Self.shadowBelow, radius: 8))
+        .padding(.top, -Self.shadowAbove)
+        .padding(.bottom, -Self.shadowBelow)
         // Only rows near the screen are built, so this is what loads a row; folded rows load nothing.
         .task(id: row.videos == nil) { model.loadRow(tab, row.id) }
     }
 }
 
 /// Clips a scrolling row so cards leaving at the sides are cut along a curve that matches
-/// their own corners, like ( and ). Away from the side edges the full height stays visible,
-/// so a hovered card can still grow past the row.
-struct RowEdges: Shape {
-    let inset: CGFloat
+/// their own corners, like ( and ). Above and below the cards the full height stays visible,
+/// so a hovered card can grow and cast its shadow, fading out towards the side edges.
+struct RowEdges: View {
+    let top: CGFloat
+    let bottom: CGFloat
     let radius: CGFloat
 
-    func path(in rect: CGRect) -> Path {
-        var path = Path(roundedRect: rect.insetBy(dx: 0, dy: inset), cornerRadius: radius, style: .continuous)
-        path.addRect(rect.insetBy(dx: radius * 2, dy: 0))
-        return path
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: radius, style: .continuous).padding(.top, top).padding(.bottom, bottom)
+            HStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing).frame(width: 32)
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 32)
+            }
+            .padding(.horizontal, radius)
+        }
     }
 }
 
@@ -699,9 +742,9 @@ struct EmptyState: View {
     var body: some View {
         VStack(spacing: 10) {
             Image(systemName: icon).font(.system(size: 40, weight: .light)).foregroundStyle(Theme.dim)
-            Text(title).font(.system(size: 19, weight: .semibold))
+            Text(title).font(Theme.font(19, .semibold))
             if !message.isEmpty {
-                Text(message).font(.system(size: 13)).foregroundStyle(Theme.dim).multilineTextAlignment(.center).frame(maxWidth: 420)
+                Text(message).font(Theme.font(13)).foregroundStyle(Theme.dim).multilineTextAlignment(.center).frame(maxWidth: 420)
             }
         }
         .frame(maxWidth: .infinity)

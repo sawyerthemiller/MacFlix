@@ -7,9 +7,9 @@ import WebKit
 /// The one exception is the player's controls, which are made invisible instead, because
 /// the native controls still read and click them.
 enum PageStyle {
-    /// On every Netflix page: the app's typeface (the system font).
+    /// On every Netflix page: the app's typeface, which `script(_:)` hands to the page.
     private static let common = """
-    * { font-family: -apple-system, BlinkMacSystemFont, sans-serif !important; }
+    * { font-family: Roboto, -apple-system, BlinkMacSystemFont, sans-serif !important; }
     """
 
     /// Square corners on the pages shown as pages (sign-in and Account Settings).
@@ -76,11 +76,19 @@ enum PageStyle {
         """
     }
 
-    /// A script that adds `css` to the page before anything is drawn.
+    /// Gives the page the app's Roboto files, which web pages can't see by themselves. Built from
+    /// their bytes rather than an `@font-face` rule, which Netflix's security policy could refuse.
+    private static let fonts: String = [("Regular", 400), ("Medium", 500), ("Bold", 700)].compactMap { name, weight in
+        guard let url = Bundle.main.url(forResource: "Roboto-\(name)", withExtension: "ttf", subdirectory: "Fonts"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return "document.fonts.add(new FontFace('Roboto',Uint8Array.from(atob('\(data.base64EncodedString())'),function(c){return c.charCodeAt(0)}),{weight:'\(weight)'}));"
+    }.joined()
+
+    /// A script that adds `css` and the app's typeface to the page before anything is drawn.
     static func script(_ css: String) -> WKUserScript {
         let flat = css.replacingOccurrences(of: "\n", with: " ")
         let quoted = String(data: try! JSONEncoder().encode(flat), encoding: .utf8)!
-        let js = "(function(){var s=document.createElement('style');s.textContent=\(quoted);(document.head||document.documentElement).appendChild(s);})();"
+        let js = "(function(){var s=document.createElement('style');s.textContent=\(quoted);(document.head||document.documentElement).appendChild(s);\(fonts)})();"
         return WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true)
     }
 }

@@ -20,12 +20,12 @@ struct DetailView: View {
                 .padding(.top, 18)
                 .padding(.bottom, 40)
             }
-            .softScrollbar()
+            .softScrollbar(inset: Theme.panelRadius)
             .noSideways()
         }
         .coordinateSpace(name: "detail")
         // Keeps the scrollbar clear of the card's rounded corners.
-        .contentMargins(.vertical, Theme.panelRadius, for: .scrollIndicators)
+        .scrollbarInset(Theme.panelRadius)
         .panel()
         .overlay(alignment: .topTrailing) {
             corner("xmark", "Close") { model.detail = nil }.keyboardShortcut(.cancelAction)
@@ -68,7 +68,7 @@ struct DetailView: View {
                 if let logo = art.logo {
                     RemoteImage(url: logo, contentMode: .fit, alignment: .bottomLeading, maxPixel: 900).frame(width: 320, height: 110)
                 } else {
-                    Text(video.title).font(.system(size: 36, weight: .heavy)).lineLimit(2).shadow(radius: 8)
+                    Text(video.title).font(Theme.font(36, .heavy)).lineLimit(2).shadow(radius: 8)
                 }
                 HStack(spacing: 10) {
                     Button { model.play(video) } label: {
@@ -93,12 +93,12 @@ struct DetailView: View {
             VStack(alignment: .leading, spacing: 12) {
                 MetaLine(video: video)
                 if !video.playable {
-                    Text("Not available to play yet").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.accent)
+                    Text("Not available to play yet").font(Theme.font(13, .semibold)).foregroundStyle(Theme.accent)
                 }
                 if let day = model.lastDay[video.id] {
-                    Text(day).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.accent)
+                    Text(day).font(Theme.font(13, .semibold)).foregroundStyle(Theme.accent)
                 }
-                Text(video.synopsis).font(.system(size: 15)).lineSpacing(4).foregroundStyle(Color.white.opacity(0.92))
+                Text(video.synopsis).font(Theme.font(15)).lineSpacing(4).foregroundStyle(Color.white.opacity(0.92))
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -116,14 +116,14 @@ struct DetailView: View {
         if !names.isEmpty {
             VStack(alignment: .leading, spacing: 5) {
                 SectionHeading(title: label).padding(.bottom, 3)
-                ForEach(names.prefix(5), id: \.self) { Text($0).font(.system(size: 13)).lineLimit(1) }
+                ForEach(names.prefix(5), id: \.self) { Text($0).font(Theme.font(13)).lineLimit(1) }
             }
         }
     }
 
     private var episodes: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Episodes").font(.system(size: 21, weight: .bold))
+            Text("Episodes").font(Theme.font(21, .bold))
             if state.seasons.count > 1 {
                 ScrollView(.horizontal, showsIndicators: false) {
                     PillPicker(items: state.seasons, selected: state.season, title: \.name) { model.selectSeason($0, fromPill: true) }
@@ -142,7 +142,7 @@ struct DetailView: View {
 
     private var similars: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("More Like This").font(.system(size: 21, weight: .bold))
+            Text("More Like This").font(Theme.font(21, .bold))
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 14) {
                 ForEach(state.similars) { CardView(video: $0, model: model) }
             }
@@ -197,7 +197,7 @@ struct EpisodeRow: View {
     var body: some View {
         Button { model.play(episode) } label: {
             HStack(spacing: 16) {
-                Text("\(number)").font(.system(size: 20, weight: .medium)).foregroundStyle(Theme.dim).frame(width: 34)
+                Text("\(number)").font(Theme.font(20, .medium)).foregroundStyle(Theme.dim).frame(width: 34)
                 ZStack {
                     Theme.card
                     if let u = episode.art.boxart ?? episode.art.backdrop {
@@ -224,11 +224,11 @@ struct EpisodeRow: View {
                 .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                 VStack(alignment: .leading, spacing: 5) {
                     HStack {
-                        Text(episode.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                        Text(episode.title).font(Theme.font(15, .semibold)).lineLimit(1)
                         Spacer()
-                        if let r = episode.runtimeLabel { Text(r).font(.system(size: 13)).foregroundStyle(Theme.dim) }
+                        if let r = episode.runtimeLabel { Text(r).font(Theme.font(13)).foregroundStyle(Theme.dim) }
                     }
-                    Text(episode.synopsis).font(.system(size: 13)).foregroundStyle(Theme.dim).lineLimit(3).lineSpacing(2)
+                    Text(episode.synopsis).font(Theme.font(13)).foregroundStyle(Theme.dim).lineLimit(3).lineSpacing(2)
                         .multilineTextAlignment(.leading)
                 }
             }

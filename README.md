@@ -9,7 +9,7 @@ SwiftUI. The video plays in Apple's own WebKit, copy protection and all, with
 native controls on top.
 
 <p align="center">
-  <img src="docs/macflix.png" width="820" alt="The Movies tab in MacFlix, with The Grinch in the large banner and rows of movies under it">
+  <img src="docs/macflix.png" width="820" alt="The Movies tab in MacFlix, with Ray Gunn in the large banner and rows of movies under it">
 </p>
 
 **Before you use it -** this is unofficial, and not made or approved by Netflix.
@@ -47,6 +47,9 @@ Netflix likes to fill the screen, so Settings can turn off
 It can also blur the pictures of episodes you haven't started, stop the next
 episode from starting by itself, and make captions all lowercase or all uppercase
 
+And if you'd rather add something, there's an animated bokeh background: soft red
+lights drifting behind the rows. It's off until you turn it on.
+
 ### Player keys
 
 | Key | What it does |
@@ -72,7 +75,7 @@ Then sign in on Netflix's own page, and pick a profile
 
 ## What you need
 
-- A Mac with macOS 14 or later, Apple Silicon or Intel.
+- A Mac with macOS 12 or later, Apple Silicon or Intel.
 - A **Netflix account with a plan**. MacFlix doesn't come with one, and doesn't get
   around paying for one.
 
@@ -118,6 +121,8 @@ Needs Xcode
 - Updating itself - get new versions from the releases page.
 - The Intel half has only been opened through Rosetta, not on a real Intel Mac. If
   you have one, tell me how it goes.
+- macOS 12 and 13 are new in 1.1, and haven't been tried on a real Mac running them.
+  If you have one, tell me how that goes too.
 
 ## Uninstalling
 
@@ -150,12 +155,15 @@ Sources/Macflix/NetflixAPI.swift    the requests: rows, titles, search, My List,
 Sources/Macflix/Falcor.swift        reads the format Netflix answers in
 Sources/Macflix/AppModel.swift      what the app is showing, and what it does next
 Sources/Macflix/BrowseView.swift    the header, the banner and the rows
+Sources/Macflix/NavPill.swift       the header's pills and their moving icons
+Sources/Macflix/Bokeh.swift         the optional drifting lights behind the rows
 Sources/Macflix/DetailView.swift    a title's info card
 Sources/Macflix/WebOverlay.swift    runs Netflix's player
 Sources/Macflix/PlayerChrome.swift  the native controls on top of it
 Sources/Macflix/PageStyle.swift     every style rule laid over Netflix's own pages
 Sources/Macflix/ImageStore.swift    the picture cache
 Sources/Macflix/Components.swift    buttons, cards, switches and shared styles
+Sources/Macflix/Compat.swift        stand-ins for what macOS 12 and 13 don't have
 Tools/makeicon.swift                draws the app icon
 ```
 
@@ -167,5 +175,8 @@ The requests are based on the ones made by
 [CastagnaIT/plugin.video.netflix](https://github.com/CastagnaIT/plugin.video.netflix),
 the Netflix plugin for Kodi, and on fixes from its issues and pull requests. The app
 itself is written in Swift.
+
+The lettering is [Roboto](https://github.com/googlefonts/roboto-classic), under the
+[SIL Open Font License](https://openfontlicense.org).
 
 Netflix, its shows and its artwork are not part of MacFlix - you bring your own account

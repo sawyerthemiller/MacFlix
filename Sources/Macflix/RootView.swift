@@ -15,7 +15,7 @@ struct RootView: View {
             // app over the cursor (hand vs arrow) wherever they sat under the pointer.
             WebViewHost(webView: model.bridge.webView)
                 .frame(maxWidth: showsBridge ? .infinity : 1, maxHeight: showsBridge ? .infinity : 1)
-                .padding(.top, showsBridge ? 76 : 0)
+                .padding(.top, showsBridge ? Theme.header : 0)
                 .opacity(showsBridge ? 1 : 0)
                 .allowsHitTesting(showsBridge)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
@@ -66,7 +66,7 @@ struct RootView: View {
             if let limit = model.streamLimit {
                 Theme.scrim.ignoresSafeArea().onTapGesture { model.streamLimit = nil }
                     .transition(.opacity).zIndex(4)
-                NoticeCard(icon: "person.2.slash.fill", title: "Too many people are using this account",
+                NoticeCard(icon: Symbol.tooManyPeople, title: "Too many people are using this account",
                            subtitle: limit.video?.title ?? "",
                            message: "Your Netflix plan's screen limit has been reached. Stop playback on another device, or wait a moment, then try again.",
                            code: limit.code) {
@@ -91,7 +91,7 @@ struct RootView: View {
             if let toast = model.toast {
                 VStack {
                     Spacer()
-                    Text(toast).font(.system(size: 13, weight: .semibold))
+                    Text(toast).font(Theme.font(13, .semibold))
                         .padding(.horizontal, 18).padding(.vertical, 10)
                         .background(.ultraThinMaterial, in: Capsule())
                         .overlay(Capsule().strokeBorder(Color.white.opacity(0.15)))
@@ -107,6 +107,7 @@ struct RootView: View {
         .animation(Theme.appear, value: model.showSettings)
         .animation(Theme.appear, value: model.streamLimit)
         .foregroundStyle(.white)
+        .font(Theme.font(13))
         .preferredColorScheme(.dark)
         .tint(Theme.accent)
         .task { await model.start() }
@@ -145,16 +146,16 @@ struct NoticeCard<Actions: View>: View {
                 .foregroundStyle(Theme.accent)
                 .frame(width: 76, height: 76)
                 .background(Theme.accent.opacity(0.14), in: Circle())
-            Text(title).font(.system(size: 22, weight: .bold)).multilineTextAlignment(.center)
+            Text(title).font(Theme.font(22, .bold)).multilineTextAlignment(.center)
             if !subtitle.isEmpty {
-                Text(subtitle).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.dim)
+                Text(subtitle).font(Theme.font(13, .semibold)).foregroundStyle(Theme.dim)
             }
-            Text(message).font(.system(size: 14)).lineSpacing(3)
+            Text(message).font(Theme.font(14)).lineSpacing(3)
                 .foregroundStyle(Color.white.opacity(0.85)).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 10) { actions }.padding(.top, 6)
             if !code.isEmpty {
-                Text("Netflix error \(code)").font(.system(size: 11, design: .monospaced)).foregroundStyle(Theme.dim)
+                Text("Netflix error \(code)").font(Theme.font(11)).foregroundStyle(Theme.dim)
             }
         }
         .padding(34)
@@ -167,15 +168,32 @@ struct SettingsCard: View {
     @EnvironmentObject var model: AppModel
     /// Bytes of saved pictures on disk; nil until it has been measured.
     @State private var cacheSize: Int?
+    @State private var measured = SettingsHeights.Value()
+
+    private static let padding: CGFloat = 30, titleHeight: CGFloat = 48, footerHeight: CGFloat = 54
+    /// Kept clear above and below the card, for the window's edges and its buttons.
+    private static let margin: CGFloat = 44
+    private static let sectionGap: CGFloat = 26
 
     var body: some View {
+        GeometryReader { window in
+            card(room: window.size.height - (Self.margin + Self.padding) * 2 - Self.titleHeight - Self.footerHeight)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .task { cacheSize = await ImageStore.diskSize() }
+    }
+
+    /// `room` is the most height the settings themselves can have.
+    private func card(room: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Settings").font(.system(size: 22, weight: .bold)).padding(.bottom, 20)
+            Text("Settings").font(Theme.font(22, .bold)).frame(height: Self.titleHeight, alignment: .top)
             // Scrolls only when the window is too short to show it all; title and Done stay put.
-            ViewThatFits(in: .vertical) {
+            if measured.total <= room {
                 sections
-                ScrollView { sections.noSideways() }
-                    .scrollIndicators(.never)
+            } else {
+                // Ends just after the last setting that fits whole, so none is cut through.
+                ScrollView(showsIndicators: false) { sections.noSideways() }
+                    .frame(height: measured.ends.map { $0 + 8 }.filter { $0 <= room }.max() ?? room)
                     // Sections scrolling out are cut along a curve, like the Custom Hiding list.
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
@@ -185,14 +203,11 @@ struct SettingsCard: View {
                     .buttonStyle(PillButtonStyle(prominent: true))
                     .keyboardShortcut(.cancelAction)
             }
-            .padding(.top, 16)   // clear of the scroll area's edge when the settings scroll
+            .frame(height: Self.footerHeight, alignment: .bottom)
         }
-        .padding(30)
+        .padding(Self.padding)
         .frame(width: 620)
         .panel()
-        // Clear of the window's edges and its buttons, however short the window gets.
-        .padding(.vertical, 44)
-        .task { cacheSize = await ImageStore.diskSize() }
     }
 
     private var sections: some View {
@@ -200,6 +215,9 @@ struct SettingsCard: View {
             section("General") {
                 row("Blur unwatched episodes", "Blurs the picture of episodes you haven't started, to avoid spoilers.") {
                     PillSwitch(isOn: $model.blurUnwatched)
+                }
+                row("Animated bokeh background", "Soft red lights drifting slowly behind the rows of titles.") {
+                    PillSwitch(isOn: $model.bokeh)
                 }
                 row("Picture cache", "\(cacheSize.map { ImageStore.sizeLabel($0) + " of posters" } ?? "Posters") and banners kept on this Mac so they load straight away. Clearing it restarts MacFlix.") {
                     Button("Clear") {
@@ -226,7 +244,7 @@ struct SettingsCard: View {
             section("Custom Hiding") {
                 HStack(alignment: .top, spacing: 16) {
                     Text("Rows with these titles are hidden. The bin next to a row's title adds it here.")
-                        .font(.system(size: 12)).foregroundStyle(Theme.dim)
+                        .font(Theme.font(12)).foregroundStyle(Theme.dim)
                     Spacer()
                     Button { withAnimation(Theme.shift) { model.hiddenRows.append(HiddenRow(title: "")) } } label: {
                         Image(systemName: "plus").font(.system(size: 12, weight: .bold))
@@ -236,7 +254,7 @@ struct SettingsCard: View {
                     .buttonStyle(.plain)
                 }
                 if !model.hiddenRows.isEmpty {
-                    ScrollView {
+                    ScrollView(showsIndicators: false) {
                         VStack(spacing: 6) {
                             ForEach($model.hiddenRows) { $entry in
                                 EntryField(text: $entry.title) {
@@ -248,7 +266,7 @@ struct SettingsCard: View {
                         .noSideways()
                     }
                     .frame(height: min(CGFloat(model.hiddenRows.count) * 36 - 6, 174))
-                    .scrollIndicators(.never)
+                    .scrollbarNeverShown()
                     // Entries scrolling out are cut along the same curve as their own corners.
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 }
@@ -261,6 +279,21 @@ struct SettingsCard: View {
                     PillSwitch(isOn: $model.autoplayNext)
                 }
             }
+        }
+        .background(GeometryReader { geo in
+            Color.clear.preference(key: SettingsHeights.self, value: .init(total: geo.size.height))
+        })
+        .coordinateSpace(name: "settings")
+        .onPreferenceChange(SettingsHeights.self) { new in
+            // The first measurement sizes the card as it opens; later ones are sections folding.
+            if measured.total == 0 { measured = new } else { withAnimation(Theme.shift) { measured = new } }
+        }
+    }
+
+    /// Marks where a setting ends, a place the scroll area may stop.
+    private var end: some View {
+        GeometryReader { geo in
+            Color.clear.preference(key: SettingsHeights.self, value: .init(ends: [geo.frame(in: .named("settings")).maxY]))
         }
     }
 
@@ -276,18 +309,34 @@ struct SettingsCard: View {
                 VStack(alignment: .leading, spacing: 18) { content() }.padding(.top, 14).transition(.opacity)
             }
         }
-        .padding(.bottom, 26)
+        .background(end)
+        .padding(.bottom, Self.sectionGap)
     }
 
     private func row<Control: View>(_ title: String, _ detail: String, @ViewBuilder control: () -> Control) -> some View {
         HStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 15, weight: .semibold))
-                Text(detail).font(.system(size: 12)).foregroundStyle(Theme.dim)
+                Text(title).font(Theme.font(15, .semibold))
+                Text(detail).font(Theme.font(12)).foregroundStyle(Theme.dim)
             }
             Spacer()
             control()
         }
+        .background(end)
+    }
+}
+
+/// How tall the settings are in full, and where each one ends.
+private struct SettingsHeights: PreferenceKey {
+    struct Value: Equatable {
+        var total: CGFloat = 0
+        var ends: [CGFloat] = []
+    }
+    static let defaultValue = Value()
+    static func reduce(value: inout Value, nextValue: () -> Value) {
+        let next = nextValue()
+        value.total = max(value.total, next.total)
+        value.ends += next.ends
     }
 }
 
@@ -308,15 +357,15 @@ struct SignInHeader: View {
             HStack(spacing: 16) {
                 Wordmark().padding(.leading, 84)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Sign in to Netflix").font(.system(size: 14, weight: .bold))
+                    Text("Sign in to Netflix").font(Theme.font(14, .bold))
                     Text("We never see or store your password")
-                        .font(.system(size: 12)).foregroundStyle(Theme.dim)
+                        .font(Theme.font(12)).foregroundStyle(Theme.dim)
                 }
                 Spacer()
                 Button("Reload") { Task { await model.bridge.load("/login") } }.buttonStyle(PillButtonStyle())
             }
             .padding(.trailing, 20)
-            .frame(height: 76)
+            .frame(height: Theme.header)
             .background(Color.black)   // the top of Netflix's flipped background picture is pure black
             Spacer()
         }
@@ -329,7 +378,7 @@ struct ProfilesView: View {
 
     var body: some View {
         VStack(spacing: 34) {
-            Text("Select Profile").font(.system(size: 34, weight: .bold))
+            Text("Select Profile").font(Theme.font(34, .bold))
             HStack(spacing: 26) {
                 ForEach(model.profiles) { ProfileTile(profile: $0) }
             }
@@ -350,7 +399,7 @@ struct ProfileTile: View {
             VStack(spacing: 12) {
                 ProfileAvatar(profile: profile, size: 132)
                     .overlay(RoundedRectangle(cornerRadius: 21, style: .continuous).strokeBorder(Color.white.opacity(hover ? 1 : 0), lineWidth: 3))
-                Text(profile.name).font(.system(size: 16)).foregroundStyle(hover ? Color.white : Theme.dim)
+                Text(profile.name).font(Theme.font(16)).foregroundStyle(hover ? Color.white : Theme.dim)
             }
             .scaleEffect(hover ? 1.04 : 1)
             .contentShape(Rectangle())

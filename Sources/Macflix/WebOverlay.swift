@@ -541,14 +541,14 @@ struct WebOverlay: View {
             if !target.isWatch {
                 HStack(spacing: 12) {
                     Button { model.closeWeb() } label: { Label("Back", systemImage: "chevron.left") }
-                        .buttonStyle(.plain).font(.system(size: 13, weight: .semibold))
+                        .buttonStyle(.plain).font(Theme.font(13, .semibold))
                     Spacer()
-                    Text(target.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.dim)
+                    Text(target.title).font(Theme.font(13, .semibold)).foregroundStyle(Theme.dim)
                     Spacer()
                     Button { controller.webView.reload() } label: { Image(systemName: "arrow.clockwise") }.buttonStyle(.plain)
                 }
                 .padding(.leading, 84).padding(.trailing, 18)
-                .frame(height: 62)
+                .frame(height: Theme.header)
                 .background(Theme.bg)
             }
             WebViewHost(webView: controller.webView)
@@ -559,8 +559,8 @@ struct WebOverlay: View {
                 if model.mini { MiniChrome(controller: controller) } else { PlayerChrome(controller: controller, fallbackTitle: target.title) }
             }
         }
-        .onChange(of: model.mini) { _, mini in controller.mini = mini }
-        .onChange(of: model.autoplayNext) { _, on in controller.cmd("autoplay", on) }
+        .onChanged(of: model.mini) { _, mini in controller.mini = mini }
+        .onChanged(of: model.autoplayNext) { _, on in controller.cmd("autoplay", on) }
         .onAppear {
             controller.onLeave = { model.closeWeb() }
             controller.lookup = { await model.api.nowPlaying($0) }

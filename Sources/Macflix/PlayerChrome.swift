@@ -128,7 +128,7 @@ struct PlayerChrome: View {
             .buttonStyle(.plain)
             .help("Back (Esc)")
             titleLine
-                .font(.system(size: 16)).lineLimit(1)
+                .font(Theme.font(16)).lineLimit(1)
                 .shadow(color: .black.opacity(0.8), radius: 4)
             Spacer()
             Button { model.setMini(true) } label: {
@@ -139,7 +139,7 @@ struct PlayerChrome: View {
             .help("Mini player")
         }
         .padding(.leading, 84).padding(.trailing, 24)
-        .frame(height: 62)
+        .frame(height: Theme.header)
         .background(LinearGradient(colors: [.black.opacity(0.75), .clear], startPoint: .top, endPoint: .bottom)
             .frame(height: 120).allowsHitTesting(false), alignment: .top)
     }
@@ -148,11 +148,11 @@ struct PlayerChrome: View {
     private var titleLine: Text {
         let name = state.title.isEmpty ? fallbackTitle : state.title
         guard let info = controller.nowPlaying, let e = info.episode else {
-            return Text(controller.nowPlaying?.title ?? name).fontWeight(.semibold)
+            return Text(controller.nowPlaying?.title ?? name).font(Theme.font(16, .semibold))
         }
         let number = info.season.map { "S\($0) E\(e)" } ?? "E\(e)"
-        return Text(name).fontWeight(.bold)
-            + Text("   \(number)   ").fontWeight(.semibold).foregroundColor(.white.opacity(0.65))
+        return Text(name).font(Theme.font(16, .bold))
+            + Text("   \(number)   ").font(Theme.font(16, .semibold)).foregroundColor(.white.opacity(0.65))
             + Text(info.title)
     }
 
@@ -165,7 +165,7 @@ struct PlayerChrome: View {
                 } onScrubbing: { controller.scrubbing = $0; controller.showChrome() }
                 Text("- " + clock(state.duration - (scrub.map { $0 * state.duration } ?? state.time))).monospacedDigit()
             }
-            .font(.system(size: 12, weight: .medium))
+            .font(Theme.font(12, .medium))
 
             HStack(spacing: 6) {
                 icon(state.paused ? "play.fill" : "pause.fill", size: 22, help: "Play/Pause (Space)") { controller.togglePlay() }
@@ -181,7 +181,7 @@ struct PlayerChrome: View {
                 }
                 icon("captions.bubble.fill", help: "Audio & subtitles") { controller.showTracks.toggle() }
                     .popover(isPresented: $controller.showTracks, arrowEdge: .top) { TracksPanel(controller: controller) }
-                icon("gauge.with.needle.fill", help: "Playback speed") { controller.showSpeed.toggle() }
+                icon(Symbol.speed, help: "Playback speed") { controller.showSpeed.toggle() }
                     .popover(isPresented: $controller.showSpeed, arrowEdge: .top) { SpeedPanel(controller: controller) }
                 icon("arrow.up.left.and.arrow.down.right", help: "Full screen (F)") { controller.toggleFullScreen() }
             }
@@ -215,7 +215,7 @@ struct ClickCatcher: NSViewRepresentable {
         override func mouseDown(with event: NSEvent) {
             // The top strip is the window's title bar: a press there moves the window. Full
             // screen has no title bar, so there the whole picture takes clicks.
-            if let window, !window.styleMask.contains(.fullScreen), event.locationInWindow.y > window.frame.height - 62 {
+            if let window, !window.styleMask.contains(.fullScreen), event.locationInWindow.y > window.frame.height - Theme.header {
                 window.performDrag(with: event)
                 return
             }
@@ -286,7 +286,7 @@ struct TracksPanel: View {
 
     private func column(_ title: String, _ tracks: [PlayerTrack], _ pick: @escaping (String) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.system(size: 12, weight: .bold)).foregroundStyle(.secondary).padding(.bottom, 4)
+            Text(title).font(Theme.font(12, .bold)).foregroundStyle(.secondary).padding(.bottom, 4)
             ScrollView {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(tracks) { t in CheckRow(name: t.name, on: t.on) { pick(t.id) } }
@@ -304,7 +304,7 @@ struct SpeedPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("Speed").font(.system(size: 12, weight: .bold)).foregroundStyle(.secondary).padding(.bottom, 4)
+            Text("Speed").font(Theme.font(12, .bold)).foregroundStyle(.secondary).padding(.bottom, 4)
             ForEach([0.5, 0.75, 1.0, 1.25, 1.5], id: \.self) { r in
                 CheckRow(name: r == 1 ? "Normal" : String(format: "%gx", r), on: abs(controller.state.rate - r) < 0.01) { controller.cmd("rate", r) }
             }
@@ -324,7 +324,7 @@ struct CheckRow: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).opacity(on ? 1 : 0)
-                Text(name).font(.system(size: 13, weight: on ? .semibold : .regular)).lineLimit(1)
+                Text(name).font(Theme.font(13, on ? .semibold : .regular)).lineLimit(1)
                 Spacer(minLength: 0)
             }
             .padding(.vertical, 5).padding(.horizontal, 6)

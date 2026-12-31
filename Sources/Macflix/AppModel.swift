@@ -132,7 +132,6 @@ final class AppModel: ObservableObject {
     @Published var toast: String?
     @Published var focusSearch = 0
     @Published var bridgePath = ""
-    @Published var showAccountMenu = false
     @Published var streamLimit: StreamLimit?
     @Published var showSettings = false
     /// When on, the profile picked on the "Select Profile" screen is remembered and used
@@ -156,6 +155,9 @@ final class AppModel: ObservableObject {
     }
     @Published var hideBanners = UserDefaults.standard.bool(forKey: "hideBanners") {
         didSet { UserDefaults.standard.set(hideBanners, forKey: "hideBanners") }
+    }
+    @Published var bokeh = UserDefaults.standard.bool(forKey: "bokeh") {
+        didSet { UserDefaults.standard.set(bokeh, forKey: "bokeh") }
     }
     @Published var blurUnwatched = UserDefaults.standard.bool(forKey: "blurUnwatched") {
         didSet { UserDefaults.standard.set(blurUnwatched, forKey: "blurUnwatched") }

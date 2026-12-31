@@ -18,6 +18,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Macflix"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+cp -R Resources/Fonts "$APP/Contents/Resources/Fonts"
 if [ ! -f build/AppIcon.icns ]; then
   SET="build/AppIcon.iconset"; mkdir -p "$SET"
   swiftc -O Tools/makeicon.swift -o build/makeicon

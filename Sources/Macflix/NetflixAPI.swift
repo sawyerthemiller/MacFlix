@@ -329,10 +329,10 @@ final class NetflixAPI {
         if res.status == 200, let o = res.json, (o["errors"] as? [Any] ?? []).isEmpty, let data = o["data"] as? [String: Any] {
             return data
         }
-        if let missing = res.body.firstMatch(of: #/Variable '(\w+)' has coerced Null value for NonNull type '(\w+)!'/#),
-           let filler = fillers[String(missing.2)], variables[String(missing.1)] == nil {
-            log("GraphQL \(operation) now needs \(missing.1), adding it", .warn)
-            return await graphQL(operation, variables.merging([String(missing.1): filler]) { old, _ in old }, fillers: fillers)
+        if let missing = res.body.captures(#"Variable '(\w+)' has coerced Null value for NonNull type '(\w+)!'"#),
+           let filler = fillers[missing[1]], variables[missing[0]] == nil {
+            log("GraphQL \(operation) now needs \(missing[0]), adding it", .warn)
+            return await graphQL(operation, variables.merging([missing[0]: filler]) { old, _ in old }, fillers: fillers)
         }
         log("GraphQL \(operation) refused: HTTP \(res.status) \(res.body.prefix(160))", .warn)
         return nil
@@ -372,8 +372,8 @@ final class NetflixAPI {
     /// Netflix's "Last day to watch on Netflix: December 31" as "Last day to watch - 31 December".
     /// Any other wording (another language, say) is kept as it came.
     private static func lastDay(_ message: String) -> String {
-        guard let m = message.wholeMatch(of: #/(.+) on Netflix: (\p{L}+) (\d{1,2})/#) else { return message }
-        return "\(m.1) - \(m.3) \(m.2)"
+        guard let m = message.captures(#"\A(.+) on Netflix: (\p{L}+) (\d{1,2})\z"#) else { return message }
+        return "\(m[0]) - \(m[2]) \(m[1])"
     }
 
     func setMyList(_ video: Video, add: Bool) async -> Bool {

@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "Macflix",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v12)],
     targets: [
         .executableTarget(name: "Macflix", path: "Sources/Macflix")
     ]
