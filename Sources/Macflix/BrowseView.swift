@@ -118,6 +118,11 @@ struct NavBar: View {
 
     private var genres: [Genre] { model.subgenres[model.tab] ?? [] }
 
+    /// What the Genres pill says on a page, or nil on pages without one.
+    private func genreLabel(_ tab: AppModel.Tab) -> String? {
+        model.subgenres[tab]?.isEmpty == false ? model.genre[tab]?.name ?? "Genres" : nil
+    }
+
     var body: some View {
         ZStack(alignment: .top) {
             if menu != nil {
@@ -166,7 +171,8 @@ struct NavBar: View {
 
     private var pills: some View {
         HStack(spacing: 16) {
-            TabPill(selection: $model.tab)
+            // The Genres pill coming, going or changing width is what moves this one over.
+            TabPill(selection: $model.tab) { genreLabel($0) != genreLabel($1) }
             if !genres.isEmpty {
                 genrePill.transition(.scale(scale: 0.5, anchor: .leading).combined(with: .opacity))
             }
@@ -179,7 +185,7 @@ struct NavBar: View {
     private var genrePill: some View {
         Button { menu = menu == .genres ? nil : .genres } label: {
             HStack(spacing: 8) {
-                Text(model.genre[model.tab]?.name ?? "Genres").font(Theme.font(14, .semibold))
+                Text(genreLabel(model.tab) ?? "Genres").font(Theme.font(14, .semibold))
                     .lineLimit(1).frame(maxWidth: 130)
                 Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.dim)
                     .rotationEffect(.degrees(menu == .genres ? 180 : 0))

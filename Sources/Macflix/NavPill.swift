@@ -42,22 +42,37 @@ extension View {
 /// the move; clicking the current one again just replays its icon.
 struct TabPill: View {
     @Binding var selection: AppModel.Tab
+    /// Whether going from one section to another makes the whole pill change place.
+    let slides: (AppModel.Tab, AppModel.Tab) -> Bool
+    /// The section that's lit up. It trails `selection` while the pill is sliding, so the
+    /// highlight only sets off once the pill has come to rest.
+    @State private var lit: AppModel.Tab
+    /// When the pill's latest slide ends.
+    @State private var rests = Date.distantPast
+    @State private var changed = Date.distantPast
     @State private var frames: [AppModel.Tab: CGRect] = [:]
     @State private var tilt = 0.0
     @State private var replays: [AppModel.Tab: Int] = [:]
     @State private var hovered: AppModel.Tab?
 
+    init(selection: Binding<AppModel.Tab>, slides: @escaping (AppModel.Tab, AppModel.Tab) -> Bool) {
+        _selection = selection
+        self.slides = slides
+        _lit = State(initialValue: selection.wrappedValue)
+    }
+
     var body: some View {
         HStack(spacing: 0) {
             ForEach(AppModel.Tab.allCases) { tab in
-                let selected = selection == tab
+                let selected = selection == tab, isLit = lit == tab
                 Button { if selected { replays[tab, default: 0] += 1 } else { selection = tab } } label: {
-                    NavIcon(tab: tab, selected: selected, replay: replays[tab] ?? 0)
-                        .colorMultiply(selected ? Theme.accent : .white)   // icons are drawn in white
+                    NavIcon(tab: tab, selected: isLit, replay: replays[tab] ?? 0)
+                        .colorMultiply(isLit ? Theme.accent : .white)   // icons are drawn in white
                         // Dimmed as a whole (to match `Theme.dim`): see-through paint would show
                         // wherever an icon's strokes overlap.
-                        .opacity(selected || hovered == tab ? 1 : 0.62)
+                        .opacity(isLit || hovered == tab ? 1 : 0.62)
                         .animation(Theme.hover, value: hovered)
+                        .animation(Theme.glide, value: isLit)
                         .frame(width: NavPill.icon, height: NavPill.icon)
                         .padding(.horizontal, 22).padding(.vertical, NavPill.itemPadding)
                         .contentShape(Rectangle())
@@ -75,17 +90,25 @@ struct TabPill: View {
             }
         }
         .background(alignment: .topLeading) {
-            if let frame = frames[selection] {
+            if let frame = frames[lit] {
                 Capsule().fill(Theme.accent.opacity(0.18))
                     .frame(width: frame.width + NavPill.overhang * 2, height: frame.height)
                     .rotationEffect(.degrees(tilt))
                     .offset(x: frame.minX - NavPill.overhang, y: frame.minY)
-                    .animation(Theme.glide, value: selection)
+                    .animation(Theme.glide, value: lit)
             }
         }
         .coordinateSpace(name: "tabPill")
         .onPreferenceChange(TabFrames.self) { frames = $0 }
         .onChanged(of: selection) { old, new in
+            let now = Date()
+            changed = now
+            if slides(old, new) { rests = now + Theme.glideLength }
+            let wait = rests.timeIntervalSince(now)
+            guard wait > 0 else { lit = new; return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait) { if changed == now { lit = new } }
+        }
+        .onChanged(of: lit) { old, new in
             let tabs = AppModel.Tab.allCases
             guard let from = tabs.firstIndex(of: old), let to = tabs.firstIndex(of: new) else { return }
             withAnimation(Theme.lean) { tilt = to > from ? -15 : 15 }

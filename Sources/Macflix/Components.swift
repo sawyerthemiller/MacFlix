@@ -37,7 +37,8 @@ enum Theme {
     /// Content fading in or out in place: pictures, the Skip button.
     static let fade = Animation.easeInOut(duration: 0.2)
     /// The header's pills: one sliding, stretching or making room, and the highlight inside one.
-    static let glide = Animation.timingCurve(0.4, 0, 0.2, 1, duration: 0.3)
+    static let glide = Animation.timingCurve(0.4, 0, 0.2, 1, duration: glideLength)
+    static let glideLength = 0.3
     /// The highlight tipping into a glide, then coming level: together as long as the glide.
     static let lean = Animation.timingCurve(0.4, 0, 0.2, 1, duration: 0.1)
     static let settle = Animation.timingCurve(0.4, 0, 0.2, 1, duration: 0.2)
